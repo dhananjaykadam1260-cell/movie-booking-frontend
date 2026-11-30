@@ -1,0 +1,102 @@
+.error-page {
+  min-height: 85vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 30px 20px;
+  background: linear-gradient(135deg, #101014, #25202a);
+  color: #fff;
+  text-align: center;
+}
+
+.error-content {
+  max-width: 550px;
+}
+
+.error-icon {
+  font-size: 65px;
+  margin-bottom: 10px;
+}
+
+.error-content h1 {
+  font-size: clamp(100px, 20vw, 170px);
+  font-weight: 900;
+  line-height: 1;
+  margin: 0;
+  color: #f84464;
+  text-shadow: 0 8px 30px rgba(248, 68, 100, 0.2);
+}
+
+.error-content h2 {
+  font-size: 30px;
+  font-weight: 700;
+  margin: 20px 0 12px;
+}
+
+.error-content p {
+  color: #c5c5cc;
+  font-size: 16px;
+  line-height: 1.8;
+  margin-bottom: 30px;
+}
+
+.error-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.error-home-btn,
+.error-back-btn {
+  padding: 12px 25px;
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  transition: all 0.25s ease;
+}
+
+.error-home-btn {
+  background: #f84464;
+  color: #fff;
+  border: 1px solid #f84464;
+}
+
+.error-home-btn:hover {
+  background: #e52e50;
+  border-color: #e52e50;
+  color: #fff;
+  transform: translateY(-2px);
+}
+
+.error-back-btn {
+  background: transparent;
+  color: #fff;
+  border: 1px solid #777;
+}
+
+.error-back-btn:hover {
+  background: #fff;
+  color: #17171b;
+}
+
+@media (max-width: 480px) {
+  .error-content h2 {
+    font-size: 24px;
+  }
+
+  .error-content p {
+    font-size: 14px;
+  }
+
+  .error-actions {
+    flex-direction: column;
+  }
+
+  .error-home-btn,
+  .error-back-btn {
+    width: 100%;
+  }
+}

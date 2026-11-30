@@ -6,6 +6,8 @@ import {
 
 import Navbar from "./components/Navbar";
 
+import ErrorPage from "./pages/ErrorPage";
+
 import Home from "./pages/Home";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
@@ -38,6 +40,8 @@ function App() {
       {!isAdminPage && <Navbar />}
 
       <Routes>
+
+        <Route path="*" element={<ErrorPage />} />
 
         {/* USER ROUTES */}
 

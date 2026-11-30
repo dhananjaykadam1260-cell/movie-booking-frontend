@@ -10,51 +10,142 @@ function Register() {
     password: ""
   });
 
+  const [otp, setOtp] = useState("");
+  const [otpSent, setOtpSent] = useState(false);
+  const [emailVerified, setEmailVerified] = useState(false);
+  const [verificationToken, setVerificationToken] = useState("");
+
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [otpLoading, setOtpLoading] = useState(false);
+
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
 
   const navigate = useNavigate();
+
+  const getErrorMessage = (err, fallback) => {
+    const data = err.response?.data;
+
+    if (typeof data === "string") {
+      return data;
+    }
+
+    return data?.message || data?.error || fallback;
+  };
 
   const handleChange = (e) => {
     const { name, value } = e.target;
 
-    setForm({
-      ...form,
+    setForm((previous) => ({
+      ...previous,
       [name]: value
-    });
+    }));
+
+    if (name === "email") {
+      // Changing the email invalidates the current UI verification state.
+      setOtp("");
+      setOtpSent(false);
+      setEmailVerified(false);
+      setVerificationToken("");
+      setSuccess("");
+      setError("");
+    }
+  };
+
+  const handleSendOtp = async () => {
+    const email = form.email.trim().toLowerCase();
+
+    if (!email) {
+      setError("Please enter your email address.");
+      return;
+    }
+
+    setError("");
+    setSuccess("");
+    setOtpLoading(true);
+
+    try {
+      const response = await api.post("/auth/send-otp", {
+        email
+      });
+
+      setOtpSent(true);
+      setSuccess(
+        response.data?.message ||
+        "OTP sent. Please check your email."
+      );
+    } catch (err) {
+      setError(
+        getErrorMessage(err, "Unable to send OTP.")
+      );
+    } finally {
+      setOtpLoading(false);
+    }
+  };
+
+  const handleVerifyOtp = async () => {
+    if (!/^\d{6}$/.test(otp)) {
+      setError("Enter the valid 6-digit OTP.");
+      return;
+    }
+
+    setError("");
+    setSuccess("");
+    setOtpLoading(true);
+
+    try {
+      const response = await api.post("/auth/verify-otp", {
+        email: form.email.trim().toLowerCase(),
+        otp
+      });
+
+      setVerificationToken(response.data.verificationToken);
+      setEmailVerified(true);
+
+      setSuccess(
+        response.data.message || "Email verified successfully."
+      );
+    } catch (err) {
+      setError(
+        getErrorMessage(err, "OTP verification failed.")
+      );
+    } finally {
+      setOtpLoading(false);
+    }
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
 
     setError("");
+    setSuccess("");
+
+    if (!emailVerified || !verificationToken) {
+      setError("Please verify your email before registering.");
+      return;
+    }
+
     setLoading(true);
 
     try {
-      const response = await api.post(
-        "/auth/register",
-        form
-      );
+      const response = await api.post("/auth/register", {
+        ...form,
+        email: form.email.trim().toLowerCase(),
+        verificationToken
+      });
 
       alert(
         typeof response.data === "string"
           ? response.data
-          : "Registration successful"
+          : "Registration successful."
       );
 
       navigate("/login");
-
-    } catch (error) {
-      console.error("Registration error:", error);
-
+    } catch (err) {
       setError(
-        error.response?.data?.message ||
-        error.response?.data?.error ||
-        error.response?.data ||
-        "Registration failed. Please try again."
+        getErrorMessage(err, "Registration failed. Please try again.")
       );
-
     } finally {
       setLoading(false);
     }
@@ -62,12 +153,9 @@ function Register() {
 
   return (
     <div className="register-page">
-
       <div className="register-container">
 
-        {/* LEFT SIDE */}
         <div className="register-banner">
-
           <div className="register-banner-content">
 
             <span className="register-small-title">
@@ -91,16 +179,12 @@ function Register() {
             </div>
 
           </div>
-
         </div>
 
-        {/* RIGHT SIDE */}
         <div className="register-form-section">
-
           <div className="register-card">
 
             <div className="register-heading">
-
               <span className="create-text">
                 GET STARTED
               </span>
@@ -108,9 +192,8 @@ function Register() {
               <h2>Create Account</h2>
 
               <p>
-                Fill in your details to create your account.
+                Verify your email and create your account.
               </p>
-
             </div>
 
             {error && (
@@ -119,10 +202,15 @@ function Register() {
               </div>
             )}
 
+            {success && (
+              <div className="register-success">
+                {success}
+              </div>
+            )}
+
             <form onSubmit={handleSubmit}>
 
               <div className="register-field">
-
                 <label>Full Name</label>
 
                 <input
@@ -131,43 +219,95 @@ function Register() {
                   placeholder="Enter your full name"
                   value={form.name}
                   onChange={handleChange}
+                  autoComplete="name"
                   required
                 />
-
               </div>
 
               <div className="register-field">
-
                 <label>Email Address</label>
 
-                <input
-                  type="email"
-                  name="email"
-                  placeholder="Enter your email"
-                  value={form.email}
-                  onChange={handleChange}
-                  required
-                />
+                <div className="register-email-row">
+                  <input
+                    type="email"
+                    name="email"
+                    placeholder="Enter your email"
+                    value={form.email}
+                    onChange={handleChange}
+                    autoComplete="email"
+                    required
+                    disabled={emailVerified}
+                  />
 
+                  {!emailVerified && (
+                    <button
+                      type="button"
+                      className="register-inline-btn"
+                      onClick={handleSendOtp}
+                      disabled={otpLoading || !form.email.trim()}
+                    >
+                      {otpLoading
+                        ? "Please wait..."
+                        : otpSent
+                          ? "Resend OTP"
+                          : "Send OTP"}
+                    </button>
+                  )}
+                </div>
               </div>
 
-              <div className="register-field">
+              {otpSent && !emailVerified && (
+                <div className="register-field">
+                  <label>Enter Email OTP</label>
 
+                  <div className="register-email-row">
+                    <input
+                      type="text"
+                      placeholder="Enter 6-digit OTP"
+                      value={otp}
+                      onChange={(e) =>
+                        setOtp(
+                          e.target.value
+                            .replace(/\D/g, "")
+                            .slice(0, 6)
+                        )
+                      }
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      maxLength={6}
+                      required
+                    />
+
+                    <button
+                      type="button"
+                      className="register-inline-btn"
+                      onClick={handleVerifyOtp}
+                      disabled={otpLoading || otp.length !== 6}
+                    >
+                      {otpLoading ? "Checking..." : "Verify OTP"}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {emailVerified && (
+                <div className="register-success">
+                  ✓ Email verified successfully
+                </div>
+              )}
+
+              <div className="register-field">
                 <label>Password</label>
 
                 <div className="register-password-wrapper">
-
                   <input
-                    type={
-                      showPassword
-                        ? "text"
-                        : "password"
-                    }
+                    type={showPassword ? "text" : "password"}
                     name="password"
                     placeholder="Create a password"
                     value={form.password}
                     onChange={handleChange}
-                    minLength="6"
+                    autoComplete="new-password"
+                    minLength={6}
                     required
                   />
 
@@ -175,18 +315,12 @@ function Register() {
                     type="button"
                     className="register-show-password"
                     onClick={() =>
-                      setShowPassword(
-                        !showPassword
-                      )
+                      setShowPassword((previous) => !previous)
                     }
                   >
-                    {showPassword
-                      ? "Hide"
-                      : "Show"}
+                    {showPassword ? "Hide" : "Show"}
                   </button>
-
                 </div>
-
               </div>
 
               <button
@@ -194,31 +328,20 @@ function Register() {
                 className="main-register-btn"
                 disabled={loading}
               >
-                {loading
-                  ? "Creating Account..."
-                  : "Create Account"}
+                {loading ? "Creating Account..." : "Create Account"}
               </button>
 
             </form>
 
             <div className="register-login">
-
-              <span>
-                Already have an account?
-              </span>
-
-              <Link to="/login">
-                Login
-              </Link>
-
+              <span>Already have an account?</span>
+              <Link to="/login">Login</Link>
             </div>
 
           </div>
-
         </div>
 
       </div>
-
     </div>
   );
 }
