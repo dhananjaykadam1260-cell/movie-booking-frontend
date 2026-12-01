@@ -155,10 +155,11 @@ function Payment() {
       );
 
       // The user is identified by the auth token, not by the body.
-      const bookingData = {
-        showId: Number(showId),
-        seatIds: selectedSeats
-      };
+const bookingData = {
+  userId: Number(localStorage.getItem("userId")),
+  showId: Number(showId),
+  seatIds: selectedSeats
+};
 
       const response =
         await api.post(
